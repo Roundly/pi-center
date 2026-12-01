@@ -78,12 +78,13 @@ function startOfDay(ts) {
 }
 
 export class CenterUI {
-  constructor({ center, width = 100, height = 30, piVersion = "", home = process.env.HOME || "" }) {
+  constructor({ center, width = 100, height = 30, piVersion = "", home = process.env.HOME || "", demo = false }) {
     this.center = center;
     this.width = width;
     this.height = height;
     this.piVersion = piVersion;
     this.home = home;
+    this.demo = demo;
     this.filter = "all";
     this.inboxFilter = "all";
     this.query = "";
@@ -333,7 +334,7 @@ export class CenterUI {
     const left =
       "  " +
       BOLD +
-      color.brightWhite("Agent command center") +
+      color.brightWhite(this.demo ? "Demo · Agent command center" : "Agent command center") +
       CLOSE_BOLD +
       "  " +
       DIM +
@@ -632,7 +633,9 @@ export class CenterUI {
         else if (session?.paseo?.archived) hints.push("restore in Paseo");
         hints.push("A inbox");
       } else if (session) {
-        if (session.paseo?.ambiguous) hints.push("choose in Paseo");
+        if (this.demo) {
+          if (!session.live && session.status !== "working") hints.push("a archive");
+        } else if (session.paseo?.ambiguous) hints.push("choose in Paseo");
         else if (session.paseo) hints.push("P open Paseo");
         else if (session.live) hints.push("Pi already open");
         else {
@@ -693,14 +696,16 @@ export class CenterUI {
     const height = this.height;
     const rows = [
       ["Enter", "Preview in the center."],
-      ["o", "Resume a Pi session in this terminal. Exit Pi to return."],
-      ["P", "Open a linked task in Paseo Desktop. For an independent Pi session, press y to import and open, or Esc to cancel."],
+      ...(this.demo ? [] : [
+        ["o", "Resume a Pi session in this terminal. Exit Pi to return."],
+        ["P", "Open a linked task in Paseo Desktop. For an independent Pi session, press y to import and open, or Esc to cancel."],
+      ]),
       ["↑ ↓ / j k", "Move the selection."],
       ["/", "Search titles, projects and messages. Enter keeps the query. Esc cancels or clears it."],
       ["Tab / ⇧Tab", "Next or previous view."],
       ["a / A", "Use a to archive or restore an independent Pi session. Use A to switch between the inbox and archives."],
       ["p", "Pin or unpin the selected session."],
-      ["n", "Start a new Pi session in the selected project."],
+      ...(this.demo ? [] : [["n", "Start a new Pi session in the selected project."]]),
       ["g", "Group by project, status or date."],
       ["[ ] / { }", "Scroll the preview by lines or pages."],
       ["v / Esc", "Toggle preview. Esc returns to the list on a narrow terminal."],
@@ -718,7 +723,7 @@ export class CenterUI {
     const body = lines.slice(this.helpScroll, this.helpScroll + bodyH);
     while (body.length < bodyH) body.push("");
     return [
-      "  " + BOLD + color.brightWhite("Keyboard shortcuts") + CLOSE_BOLD,
+      "  " + BOLD + color.brightWhite(this.demo ? "Demo · Keyboard shortcuts" : "Keyboard shortcuts") + CLOSE_BOLD,
       color.gray("─".repeat(width)),
       ...body,
       " " + color.gray(this.helpMaxScroll ? "↑ ↓ scroll   Esc back" : "Esc back"),

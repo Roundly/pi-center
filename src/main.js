@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { Center } from "./center.js";
+import { createDemo } from "./demo.js";
 import { importPaseoSession, openPaseoAgent } from "./paseo.js";
 import { resolveDirs } from "./sessions.js";
 import { CenterUI, FILTERS } from "./ui.js";
@@ -36,6 +37,7 @@ Usage:
   pi-center [options]
 
 Options:
+  --demo                explore synthetic sessions in an isolated dashboard
   --snapshot            print one frame and exit
   --json                print the session index as JSON
   --plain               strip ANSI from --snapshot output
@@ -67,6 +69,7 @@ extension (see install.sh).`;
 
 function parseArgs(argv) {
   const opts = {
+    demo: false,
     snapshot: false,
     json: false,
     plain: false,
@@ -88,6 +91,9 @@ function parseArgs(argv) {
       return value;
     };
     switch (arg) {
+      case "--demo":
+        opts.demo = true;
+        break;
       case "--snapshot":
         opts.snapshot = true;
         break;
@@ -227,8 +233,9 @@ function snapshot(opts, dirs) {
     center,
     width,
     height,
-    piVersion: piVersion(dirs),
+    piVersion: opts.demo ? "" : piVersion(dirs),
     home: dirs.home,
+    demo: opts.demo,
   });
   applyViewOptions(ui, opts);
   selectSession(ui, center, opts.select);
@@ -241,6 +248,7 @@ function runJson(opts, dirs) {
   const center = new Center({ dirs });
   center.refresh({ save: false });
   const output = {
+    ...(opts.demo ? { demo: true } : {}),
     dirs,
     counts: center.counts,
     inboxCounts: center.inboxCounts,
@@ -252,7 +260,7 @@ function runJson(opts, dirs) {
 
 function interactive(opts, dirs) {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    process.stderr.write("pi-center: interactive mode needs a TTY. Try `pi-center --snapshot --plain`.\n");
+    process.stderr.write(`pi-center: interactive mode needs a TTY. Try \`pi-center${opts.demo ? " --demo" : ""} --snapshot --plain\`.\n`);
     process.exit(2);
   }
 
@@ -262,8 +270,9 @@ function interactive(opts, dirs) {
     center,
     width: process.stdout.columns || 100,
     height: process.stdout.rows || 30,
-    piVersion: piVersion(dirs),
+    piVersion: opts.demo ? "" : piVersion(dirs),
     home: dirs.home,
+    demo: opts.demo,
   });
   applyViewOptions(ui, opts);
   selectSession(ui, center, opts.select);
@@ -294,6 +303,8 @@ function interactive(opts, dirs) {
       } else if (action.type === "redraw") {
         terminal.write("\x1b[2J");
         terminal.render(ui.buildFrame());
+      } else if (opts.demo && ["open", "paseo", "new"].includes(action.type)) {
+        report("Demo session · Enter to preview");
       } else if (action.type === "open") {
         openSession(action.session);
       } else if (action.type === "paseo") {
@@ -320,7 +331,7 @@ function interactive(opts, dirs) {
 
   function render() {
     const counts = center.inboxCounts;
-    const bits = [];
+    const bits = opts.demo ? ["Demo"] : [];
     if (counts.needs) bits.push(`${counts.needs} needs you`);
     if (counts.working) bits.push(`${counts.working} working`);
     terminal.setTitle(bits.length ? `pi-center · ${bits.join(" · ")}` : "pi-center");
@@ -550,7 +561,9 @@ function main() {
     process.stderr.write(`pi-center: --group must be one of ${groups.join(", ")}\n`);
     process.exit(2);
   }
-  const dirs = resolveDirs();
+  const demo = opts.demo ? createDemo() : null;
+  if (demo) process.once("exit", demo.cleanup);
+  const dirs = demo?.dirs ?? resolveDirs();
   if (opts.json) return runJson(opts, dirs);
   if (opts.snapshot) return snapshot(opts, dirs);
   return interactive(opts, dirs);

@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+*.log
+.env
+.env.*
+*.jsonl
+.pi/
+.paseo/
+__pycache__/
+AUDIT.md
+CODEX-AUDIT.md

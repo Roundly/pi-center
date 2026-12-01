@@ -1,0 +1,27 @@
+{
+  "name": "pi-center",
+  "version": "0.2.2",
+  "description": "Agent command center for pi sessions, built for Ghostty",
+  "type": "module",
+  "bin": {
+    "pi-center": "bin/pi-center"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "snapshot": "node src/main.js --snapshot --plain --width 150 --height 36",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Roundly/pi-center.git"
+  },
+  "homepage": "https://github.com/Roundly/pi-center",
+  "bugs": {
+    "url": "https://github.com/Roundly/pi-center/issues"
+  }
+}
